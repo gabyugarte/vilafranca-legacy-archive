@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { queryOptions } from "@tanstack/react-query";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 function serverClient() {
   return createClient<Database>(
@@ -63,15 +64,71 @@ export const fetchBranchPresidents = createServerFn({ method: "GET" }).handler(a
   return data ?? [];
 });
 
+
 export const fetchPioneers = createServerFn({ method: "GET" }).handler(async () => {
   const supabase = serverClient();
+
   const { data, error } = await supabase
     .from("pioneers")
-    .select("*")
+    .select(`
+      *,
+      pioneer_members (
+        *,
+        pioneer_testimonies (*),
+        pioneer_member_photos (*)
+      )
+    `)
     .order("order_index", { ascending: true });
+
   if (error) throw new Error(error.message);
-  return data ?? [];
+
+  const families = (data ?? []).map((family) => ({
+    ...family,
+    pioneer_members: (family.pioneer_members ?? [])
+      .filter((member) => member.is_published)
+      .sort((a, b) => a.order_index - b.order_index)
+      .map((member) => ({
+        ...member,
+        pioneer_testimonies: (member.pioneer_testimonies ?? [])
+          .filter((testimony) => testimony.is_published)
+          .sort((a, b) => a.order_index - b.order_index),
+        pioneer_member_photos: (member.pioneer_member_photos ?? [])
+          .filter((photo) => photo.is_published)
+          .sort((a, b) => a.order_index - b.order_index),
+      })),
+  }));
+
+  const storage = supabase.storage;
+
+  return Promise.all(
+    families.map(async (family) => ({
+      ...family,
+      pioneer_members: await Promise.all(
+        family.pioneer_members.map(async (member) => ({
+          ...member,
+          pioneer_member_photos: await Promise.all(
+            member.pioneer_member_photos.map(async (photo) => {
+              const { data, error } = await storage
+  .from("pioneers")
+  .createSignedUrl(photo.image_path, 60 * 60);
+
+              if (error) {
+                console.error(
+                  "Error generando enlace de fotografía:",
+                  error.message,
+                );
+                return { ...photo, image_url: null };
+              }
+
+              return { ...photo, image_url: data.signedUrl };
+            }),
+          ),
+        })),
+      ),
+    })),
+  );
 });
+
 
 export const fetchStories = createServerFn({ method: "GET" }).handler(async () => {
   const supabase = serverClient();

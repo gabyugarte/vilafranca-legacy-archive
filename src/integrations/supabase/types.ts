@@ -534,6 +534,138 @@ history_blocks: {
         }
         Relationships: []
       }
+
+pioneer_member_photos: {
+  Row: {
+    id: string;
+    member_id: string;
+    image_path: string;
+    description: string | null;
+    order_index: number;
+    is_published: boolean;
+    created_at: string;
+    updated_at: string;
+  };
+  Insert: {
+    id?: string;
+    member_id: string;
+    image_path: string;
+    description?: string | null;
+    order_index?: number;
+    is_published?: boolean;
+    created_at?: string;
+    updated_at?: string;
+  };
+  Update: {
+    id?: string;
+    member_id?: string;
+    image_path?: string;
+    description?: string | null;
+    order_index?: number;
+    is_published?: boolean;
+    created_at?: string;
+    updated_at?: string;
+  };
+  Relationships: [
+    {
+      foreignKeyName: "pioneer_member_photos_member_id_fkey";
+      columns: ["member_id"];
+      isOneToOne: false;
+      referencedRelation: "pioneer_members";
+      referencedColumns: ["id"];
+    }
+  ];
+};
+
+      pioneer_members: {
+        Row: {
+          id: string
+          pioneer_id: string
+          name: string
+          photo_url: string | null
+          biography: string | null
+          order_index: number
+          is_published: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          pioneer_id: string
+          name: string
+          photo_url?: string | null
+          biography?: string | null
+          order_index?: number
+          is_published?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          pioneer_id?: string
+          name?: string
+          photo_url?: string | null
+          biography?: string | null
+          order_index?: number
+          is_published?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pioneer_members_pioneer_id_fkey"
+            columns: ["pioneer_id"]
+            isOneToOne: false
+            referencedRelation: "pioneers"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      pioneer_testimonies: {
+        Row: {
+          id: string
+          member_id: string
+          title: string
+          content: string
+          photo_url: string | null
+          order_index: number
+          is_published: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          member_id: string
+          title: string
+          content: string
+          photo_url?: string | null
+          order_index?: number
+          is_published?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          member_id?: string
+          title?: string
+          content?: string
+          photo_url?: string | null
+          order_index?: number
+          is_published?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pioneer_testimonies_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "pioneer_members"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+
       pioneers: {
         Row: {
           id: string
