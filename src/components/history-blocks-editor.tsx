@@ -5,6 +5,38 @@ import { useEffect, useState } from "react";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 import { DocumentUploader } from "@/components/admin/DocumentUploader";
 
+function parseTextBlockContent(raw: string | null): {
+  subtitle: string;
+  body: string;
+} {
+  if (!raw) {
+    return { subtitle: "", body: "" };
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      ("subtitle" in parsed || "body" in parsed)
+    ) {
+      return {
+        subtitle:
+          typeof parsed.subtitle === "string" ? parsed.subtitle : "",
+        body: typeof parsed.body === "string" ? parsed.body : "",
+      };
+    }
+  } catch {
+    // Si no es JSON, lo tratamos como un texto antiguo.
+  }
+
+  return {
+    subtitle: "",
+    body: raw,
+  };
+}
+
 type Props = {
   chapterId: string;
 };
@@ -55,6 +87,7 @@ export function HistoryBlocksEditor({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState("");
   const [editingCaption, setEditingCaption] = useState("");
+  const [editingSubtitle, setEditingSubtitle] = useState("");
   const [editingDescription, setEditingDescription] = useState("");
   const [editingType, setEditingType] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -106,9 +139,13 @@ export function HistoryBlocksEditor({
 await queryClient.invalidateQueries({
   queryKey: ["history-blocks", chapterId],
 });
-    setAdding(false);
-    setEditingId(data.id);
-    setEditingContent(data.content ?? "");
+setAdding(false);
+setEditingId(data.id);
+setEditingContent("");
+setEditingCaption("");
+setEditingSubtitle("");
+setEditingDescription("");
+setEditingType("text");
   }
 
 async function addImageBlock() {
@@ -271,6 +308,14 @@ if (editingType === "gallery") {
     description: editingDescription,
     images: galleryImages,
   });
+} else if (
+  editingType === "text" &&
+  !editingCaption.startsWith("card:")
+) {
+  contentToSave = JSON.stringify({
+    subtitle: editingSubtitle,
+    body: editingContent,
+  });
 }
 
 const { error } = await supabase
@@ -299,6 +344,8 @@ const { error } = await supabase
   setEditingId(null);
   setEditingContent("");
   setEditingCaption("");
+  setEditingSubtitle("");
+  setEditingDescription("")
   setEditingType(null);
 }
 
@@ -325,10 +372,14 @@ const { error } = await supabase
   queryKey: ["history-chapter", chapterId],
 });
 
-  if (editingId === id) {
-    setEditingId(null);
-    setEditingContent("");
-  }
+if (editingId === id) {
+  setEditingId(null);
+  setEditingContent("");
+  setEditingCaption("");
+  setEditingSubtitle("");
+  setEditingDescription("");
+  setEditingType(null);
+}
 }
 function handleDragStart(id: string) {
   setDraggedBlockId(id);
@@ -658,10 +709,38 @@ async function handleDrop(targetId: string) {
 
 ) : block.type === "text" ? (
 
-  block.content || (
-    <span className="text-muted-foreground">
-      Este bloque todavía no tiene contenido.
-    </span>
+  block.caption?.startsWith("card:") ? (
+    block.content
+  ) : (
+    (() => {
+      const textBlock = parseTextBlockContent(block.content);
+
+      return (
+        <div className="space-y-2">
+          {block.caption && (
+            <p className="font-semibold text-foreground">
+              {block.caption}
+            </p>
+          )}
+
+          {textBlock.subtitle && (
+            <p className="text-sm font-medium text-primary">
+              {textBlock.subtitle}
+            </p>
+          )}
+
+          {textBlock.body ? (
+            <p className="whitespace-pre-line text-sm text-muted-foreground">
+              {textBlock.body}
+            </p>
+          ) : (
+            <span className="text-muted-foreground">
+              Este bloque todavía no tiene contenido.
+            </span>
+          )}
+        </div>
+      );
+    })()
   )
 
 ) : null}
@@ -679,9 +758,16 @@ onClick={() => {
     const gallery = parseGalleryContent(block.content);
     setEditingContent(JSON.stringify(gallery.images));
     setEditingDescription(gallery.description);
+    setEditingSubtitle("");
+  } else if (block.type === "text") {
+    const textBlock = parseTextBlockContent(block.content);
+    setEditingContent(textBlock.body);
+    setEditingSubtitle(textBlock.subtitle);
+    setEditingDescription("");
   } else {
     setEditingContent(block.content ?? "");
     setEditingDescription("");
+    setEditingSubtitle("");
   }
 }}
       className="rounded-xl border px-4 py-2 text-sm hover:bg-muted"
@@ -907,6 +993,51 @@ const galleryImages: string[] =
 
   </div>
 
+) : editingType === "text" && !editingCaption.startsWith("card:") ? (
+  <div className="space-y-4">
+
+    <div className="space-y-2">
+      <label className="text-sm font-medium">
+        Título del bloque
+      </label>
+
+      <input
+        type="text"
+        value={editingCaption}
+        onChange={(e) => setEditingCaption(e.target.value)}
+        placeholder="Ej.: Los primeros miembros del barrio"
+        className="w-full rounded-xl border bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+      />
+    </div>
+
+    <div className="space-y-2">
+      <label className="text-sm font-medium">
+        Subtítulo
+      </label>
+
+      <input
+        type="text"
+        value={editingSubtitle}
+        onChange={(e) => setEditingSubtitle(e.target.value)}
+        placeholder="Ej.: 14 de abril de 1978"
+        className="w-full rounded-xl border bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+      />
+    </div>
+
+    <div className="space-y-2">
+      <label className="text-sm font-medium">
+        Cuerpo del texto
+      </label>
+
+      <textarea
+        value={editingContent}
+        onChange={(e) => setEditingContent(e.target.value)}
+        placeholder="Escribe aquí el contenido histórico..."
+        className="min-h-[160px] w-full rounded-xl border bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-primary"
+      />
+    </div>
+
+  </div>
 ) : (
   <textarea
     value={editingContent}
@@ -921,10 +1052,13 @@ const galleryImages: string[] =
           <button
             type="button"
             onClick={() => {
-              setEditingId(null);
-              setEditingContent("");
-              setEditingType(null);
-            }}
+  setEditingId(null);
+  setEditingContent("");
+  setEditingCaption("");
+  setEditingSubtitle("");
+  setEditingDescription("");
+  setEditingType(null);
+}}
             className="rounded-xl border px-4 py-2 text-sm hover:bg-muted"
           >
             Cancelar
@@ -954,45 +1088,7 @@ const galleryImages: string[] =
         </div>
 
       </div>
-) : (
-  <div className="mt-2">
-
-    {block.type === "text" && (
-      <div>
-        {block.content || (
-          <span className="text-muted-foreground">
-            Este bloque todavía no tiene contenido.
-          </span>
-        )}
-
-        <div className="mt-3 flex justify-end gap-2">
-          <button
-            type="button"
-onClick={() => {
-  setEditingId(block.id);
-  setEditingContent(block.content ?? "");
-  setEditingCaption(block.caption ?? "");
-  setEditingType(block.type);
-}}
-            className="rounded-xl border px-4 py-2 text-sm hover:bg-muted"
-          >
-            ✏️ Editar
-          </button>
-
-          <button
-            type="button"
-            onClick={() => deleteBlock(block.id)}
-            className="inline-flex items-center gap-2 rounded-xl border border-destructive/30 px-4 py-2 text-sm text-destructive hover:bg-destructive/10"
-          >
-            <Trash2 className="h-4 w-4" />
-            Eliminar
-          </button>
-        </div>
-      </div>
-    )}
-
-  </div>
-)}
+) : null}
   </div>
 ))}
 

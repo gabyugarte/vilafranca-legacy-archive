@@ -10,6 +10,38 @@ type HistoryBlock = {
   order_index: number | null;
 };
 
+function parseTextBlockContent(raw: string | null): {
+  subtitle: string;
+  body: string;
+} {
+  if (!raw) {
+    return { subtitle: "", body: "" };
+  }
+
+  try {
+    const parsed = JSON.parse(raw);
+
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      ("subtitle" in parsed || "body" in parsed)
+    ) {
+      return {
+        subtitle:
+          typeof parsed.subtitle === "string" ? parsed.subtitle : "",
+        body: typeof parsed.body === "string" ? parsed.body : "",
+      };
+    }
+  } catch {
+    // Los bloques antiguos contienen texto plano.
+  }
+
+  return {
+    subtitle: "",
+    body: raw,
+  };
+}
+
 type HistoryChapter = {
   id: string;
   title: string;
@@ -96,12 +128,20 @@ export function HistoryChapter({ chapter }: HistoryChapterProps) {
 
           {/* Texto normal */}
 if (block.type === "text") {
+  const textBlock = parseTextBlockContent(block.content);
+
   return (
     <section key={block.id}>
       {block.caption && (
-        <h2 className="mb-4 font-display text-3xl text-foreground">
+        <h2 className="mb-3 font-display text-3xl text-foreground">
           {block.caption}
         </h2>
+      )}
+
+      {textBlock.subtitle && (
+        <p className="mb-4 text-base font-medium text-primary">
+          {textBlock.subtitle}
+        </p>
       )}
 
       <div className="mb-6 h-px w-24 bg-primary/40" />
@@ -113,7 +153,7 @@ if (block.type === "text") {
             : ""
         }`}
       >
-        {block.content}
+        {textBlock.body}
       </div>
     </section>
   );
