@@ -41,10 +41,23 @@ function StoriesPage() {
             className="rounded-2xl border border-border bg-card p-8 shadow-soft"
           >
             <Quote className="h-6 w-6 text-warm" />
-            <h2 className="mt-3 font-display text-2xl text-foreground">
-              {s.title}
-            </h2>
-            <p className="mt-4 leading-relaxed text-foreground/90">{s.story}</p>
+         
+<h2 className="mt-3 font-display text-2xl text-foreground">
+  {s.title}
+</h2>
+
+{s.photo_url && (
+  <img
+    src={s.photo_url}
+    alt={`Fotografía de ${s.title}`}
+    className="mt-5 max-h-[420px] w-full rounded-xl object-cover"
+    loading="lazy"
+  />
+)}
+
+
+<p className="mt-4 leading-relaxed text-foreground/90">{s.story}</p>
+
             <footer className="mt-6 text-sm text-muted-foreground">
               — {s.author}
               {s.event_date && (

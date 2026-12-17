@@ -9,6 +9,8 @@ import { Loader2, Pencil, Plus, Trash2, Upload, LogOut } from "lucide-react";
 import { BishopsAdmin } from "@/components/bishops-admin";
 import { HistoryAdmin } from "@/components/history-admin";
 import { PioneersAdmin } from "@/components/pioneers-admin";
+import { InterviewsAdmin } from "@/components/interviews-admin";
+import { FaithStoriesAdmin } from "@/components/faith-stories-admin";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -26,7 +28,9 @@ type Tab =
   | "galeria"
   | "obispos"
   | "historia"
-  | "pioneros";
+  | "pioneros"
+  | "entrevistas"
+  | "historias-fe";
   function AdminPage() {
   const navigate = useNavigate();
   const { isAdmin, session, loading } = useIsAdmin();
@@ -86,25 +90,31 @@ async function signOut() {
       <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex gap-1 rounded-full bg-muted p-1 text-sm">
-            {(["moderacion", "eventos", "galeria", "obispos", "historia", "pioneros"] as Tab[]).map((t) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className={`rounded-full px-4 py-1.5 transition ${tab === t ? "bg-background shadow-soft text-foreground" : "text-muted-foreground"}`}
-              >
-{t === "moderacion"
-  ? "Moderación"
-  : t === "eventos"
-    ? "Eventos"
-    : t === "galeria"
-      ? "Galería"
-      : t === "obispos"
-        ? "Obispos"
-        : t === "historia"
-          ? "Historia"
-          : "Pioneros"}          
-              </button>
-            ))}
+
+{(["moderacion", "eventos", "galeria", "obispos", "historia", "pioneros", "entrevistas", "historias-fe"] as Tab[]).map((t) => (
+  <button
+    key={t}
+    onClick={() => setTab(t)}
+    className={`rounded-full px-4 py-1.5 transition ${tab === t ? "bg-background shadow-soft text-foreground" : "text-muted-foreground"}`}
+  >
+    {t === "moderacion"
+      ? "Moderación"
+      : t === "eventos"
+        ? "Eventos"
+        : t === "galeria"
+          ? "Galería"
+          : t === "obispos"
+            ? "Obispos"
+            : t === "historia"
+              ? "Historia"
+              : t === "pioneros"
+                ? "Pioneros"
+                : t === "entrevistas"
+                  ? "Entrevistas"
+                  : "Historias de Fe"}
+  </button>
+))}
+
           </div>
           <button
             onClick={signOut}
@@ -125,10 +135,14 @@ async function signOut() {
     <BishopsAdmin />
   ) : tab === "historia" ? (
     <HistoryAdmin />
-  ) : (
+  ) : tab === "pioneros" ? (
     <PioneersAdmin />
+  ) : tab === "entrevistas" ? (
+    <InterviewsAdmin />
+  ) : (
+    <FaithStoriesAdmin />
   )
-}    
+}  
       </section>
     </>
   );

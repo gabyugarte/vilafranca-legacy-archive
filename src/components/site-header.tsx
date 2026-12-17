@@ -12,7 +12,7 @@ const NAV = [
   { to: "/galeria", label: "Galería" },
   { to: "/historias", label: "Historias de Fe" },
   { to: "/documentos", label: "Documentos" },
-  { to: "/videos", label: "Entrevistas" },
+  { to: "/videos", label: "Entrevistas y vídeos" },
   { to: "/pioneros", label: "Pioneros" },
   { to: "/nuevas-actividades", label: "Seguimos escribiendo" },
 ] as const;
