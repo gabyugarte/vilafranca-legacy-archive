@@ -52,8 +52,13 @@ function Home() {
   const { data: branchPresidents } = useSuspenseQuery(branchPresidentsQuery);
 
   const highlights = events.slice(0, 6);
-  const firstYear = events[0]?.year ?? new Date().getFullYear();
-  const years = new Date().getFullYear() - 1979;
+const today = new Date();
+const anniversary = new Date(today.getFullYear(), 3, 14);
+
+const years =
+  today.getFullYear() -
+  1978 -
+  (today < anniversary ? 1 : 0);
 
   return (
     <div>
